@@ -1,0 +1,55 @@
+---
+description: Ground-truth facts for AI-assisted work in THIS repository (ports, scripts, stack, documentation precedence). Read before proposing implementations or CLI commands.
+alwaysApply: true
+---
+
+## Repository identity
+
+- **Monorepo layout**: `backend/` (Express + TypeScript + Prisma) + `frontend/` (Create React App + TypeScript) + `docker-compose.yml` (PostgreSQL).
+- **Primary backlog artefact for ATS onboarding**: `US-AgregarCandidato.md` (may diverge until implemented).
+
+## Runtime URLs / ports
+
+| Surface | Default URL |
+|---|---|
+| Frontend (CRA dev server) | `http://localhost:3000` |
+| Backend (Express in `backend/src/index.ts`) | `http://localhost:3010` |
+| PostgreSQL published host port (this checkout's Compose mapping) | `5433` -> container `5432` |
+
+Align **`DATABASE_URL`**, **`DB_PORT`**, and any tooling connections with the **host-published port** from `docker-compose.yml`.
+
+## Actual codebase facts (verify before assumptions)
+
+### Backend (`backend/`)
+
+- **Entry point**: `backend/src/index.ts` exports Express `app` and listens on **3010** (currently hard-coded constant).
+- **Persistence**: Prisma schema lives at `backend/prisma/schema.prisma`.
+  - **As implemented today**, schema commonly starts small (historically only `User` baseline lab schema).
+  - **Candidate ATS persistence must match migrations**, not aspirational diagrams alone.
+- **Installed tooling**: Swagger libraries (`swagger-jsdoc`, `swagger-ui-express`) may exist without full wiring yet.
+- **Scripts** (trust `backend/package.json`):
+  - `npm run dev`
+  - `npm run build`
+  - `npm test`
+  - `npm run prisma:generate`
+
+### Frontend (`frontend/`)
+
+- CRA + TypeScript baseline (`npm start` serves `:3000`).
+- Dependencies evolve task-by-task. **`axios`**, **`react-router-dom`**, **Bootstrap**, and **Cypress** must only be assumed if present in `frontend/package.json`.
+- Tests currently exist via CRA/Jest (`frontend/package.json` uses `jest --config jest.config.js`).
+
+## Documentation precedence (resolve conflicts top-down)
+
+1. **`backend/prisma/schema.prisma` + applied migrations**: authoritative persisted domain schema for THIS checkout.
+2. **`docker-compose.yml` + `backend/.env`**: environment connectivity facts for THIS checkout (especially DB host port mapping).
+3. **`README.md`**: onboarding/run expectations for this baseline repo (still reconcile Compose mapping vs prose).
+4. **`US-AgregarCandidato.md`**: sprint/product acceptance constraints while executing ATS onboarding tasks.
+5. **`ai-specs/specs/*standards*.mdc`**: conventions (often aspirational architecture guidance).
+6. **`ai-specs/specs/api-spec.yml`** & **`ai-specs/specs/data-model.md`**: target/reference modelling **often ahead of minimal implementations**.
+
+## Context-engineering rules (how AI agents should use this repo)
+
+- **Prefer verification**: Read entrypoints (`index.ts`, `App.tsx`), `package.json`, Prisma schema, Compose mapping — avoid inferred stacks/paths from other academy repos.
+- **Incremental architecture migration**: Proposals must acknowledge starting minimal layout; introduce layering incrementally unless explicitly mandated by ticket/US.
+- **Prevent drift**: If implementation intentionally differs from OpenAPI/data-model docs, update specs OR annotate specs as not-implemented/staged — leaving contradictory canonical-looking docs harms agents most.

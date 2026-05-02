@@ -1,0 +1,187 @@
+schema: spec-driven
+
+# Injected into all OpenSpec artifact instructions (<context>).
+# Authoritative sources: base-standards.mdc, backend-standards.mdc, frontend-standards.mdc, project-context.mdc.
+# Keep under ~50KB. Pointers + factual deltas; avoid copying entire specs.
+
+context: |
+  ## Repository
+
+  AI4Devs-lab-ides-202603 — LTI ATS lab baseline (monorepo).
+  Primary backlog artefact: US-AgregarCandidato.md.
+
+  Stack:
+    - Backend : Node.js · Express · TypeScript (strict) · Prisma · PostgreSQL
+    - Frontend : Create React App 5 · React 18 · TypeScript 4.9
+    - DB       : Docker Compose at repo root
+
+  ## Runtime defaults (verify files before assuming)
+
+  | Surface          | URL / port                                       |
+  |------------------|--------------------------------------------------|
+  | Frontend dev     | http://localhost:3000                            |
+  | Backend dev      | http://localhost:3010  (backend/src/index.ts)   |
+  | PostgreSQL host  | 5433 → container 5432  (see docker-compose.yml) |
+
+  DATABASE_URL / DB_PORT in backend/.env MUST match the docker-compose host mapping.
+
+  ## Documentation precedence (resolve conflicts top-down)
+
+  1. backend/prisma/schema.prisma + applied migrations  — persisted schema truth
+  2. docker-compose.yml + backend/.env                  — connectivity facts
+  3. README.md                                           — onboarding/run expectations
+  4. US-AgregarCandidato.md                             — sprint acceptance criteria
+  5. ai-specs/specs/project-context.mdc                 — condensed ground-truth for AI agents
+  6. ai-specs/specs/development_guide.md                — setup/run steps
+  7. ai-specs/specs/api-spec.yml & data-model.md        — target/extended modelling (often ahead of code)
+
+  ## Core principles (base-standards.mdc §1)
+
+  - Baby steps: work one task at a time; never skip ahead.
+  - TDD: write failing tests before implementing any new functionality.
+  - Full type safety: no implicit `any`; strict TypeScript everywhere.
+  - Clear naming: descriptive identifiers; no abbreviations unless universally accepted.
+  - Incremental changes: small, focused PRs; no big-bang rewrites unless a ticket mandates it.
+  - Question assumptions: verify package.json, schema, and entrypoints before proposing.
+  - Pattern detection: flag repeated code; suggest abstractions.
+
+  ## Language standard (base-standards.mdc §2) — ENGLISH ONLY
+
+  All technical artefacts use English without exception:
+  - Code: variables, functions, classes, comments, error messages, log messages.
+  - Documentation: README, guides, API docs, OpenSpec artefacts.
+  - Data schemas and database field names.
+  - Configuration files and scripts.
+  - Git commit messages and branch names.
+  - Test names and descriptions.
+
+  ## Backend architecture (backend-standards.mdc) — incremental DDD target
+
+  Baseline truth: backend/src/index.ts is a minimal Express entry — no DDD folders yet.
+  Introduce layering incrementally unless a ticket explicitly mandates restructure.
+
+  Target folder layout (introduce layers as tickets require):
+    backend/src/
+      domain/models/          — domain entities (Candidate, etc.)
+      domain/repositories/    — repository interfaces
+      application/services/   — business logic / orchestration
+      application/validator.ts
+      presentation/controllers/
+      infrastructure/logger.ts
+      infrastructure/prismaClient.ts
+      routes/
+      middleware/
+
+  Key backend conventions:
+  - Naming: camelCase variables/functions, PascalCase classes/interfaces,
+            UPPER_SNAKE_CASE constants, camelCase file names.
+  - Error classes: extend Error with a `name` property (e.g. NotFoundError, ConflictError).
+  - Global error middleware: map domain errors → HTTP codes without leaking stack traces.
+  - CORS: process.env.FRONTEND_URL || 'http://localhost:3000'; credentials: true.
+  - Validation: centralise in application/validator.ts or express-validator middleware.
+  - Logging: structured (requestId, email, result); no sensitive data; no internal paths.
+  - Prisma P2002 (unique constraint) → 409 Conflict.
+  - Migrations: descriptive names (npx prisma migrate dev --name <descriptive_name>).
+  - No serverless/Lambda unless serverless.yml exists in the checkout.
+
+  Error response format (backend-standards.mdc):
+    400: { "success": false, "error": { "message": "Validation failed",
+           "code": "VALIDATION_ERROR", "details": [ { "field": "...", "message": "..." } ] } }
+    409: { "success": false, "error": { "message": "...", "code": "CONFLICT" } }
+    404: { "success": false, "error": { "message": "Resource not found", "code": "NOT_FOUND" } }
+    500: { "success": false, "error": { "message": "Internal server error", "code": "INTERNAL_ERROR" } }
+
+  ## Frontend conventions (frontend-standards.mdc)
+
+  Baseline: CRA + TypeScript only. Verify frontend/package.json before assuming
+  axios, react-router-dom, Bootstrap, Cypress, react-hook-form are available.
+
+  Standards:
+  - Functional components + hooks only (no class components).
+  - PascalCase component files (AddCandidateForm.tsx); camelCase utility files (candidateService.ts).
+  - CSS classes: kebab-case. Hook names: useXxx prefix.
+  - Centralize API calls in services/ (one file per domain entity).
+  - Always handle loading + error states; disable submit during async ops.
+  - API base URL via REACT_APP_API_URL env variable (document in README after implementation).
+  - Accessibility: label/htmlFor, aria-describedby for errors, visible focus.
+  - Git branches: feature/<ticket>-frontend suffix to avoid collisions.
+
+  ## Testing standards (backend-standards.mdc §Testing)
+
+  Unit tests:
+  - Framework: Jest + TypeScript.
+  - Coverage threshold: 90% branches, functions, lines, statements.
+  - Pattern: AAA (Arrange / Act / Assert).
+  - Naming: describe('[Component] - [method]') → it('should_[behavior]_when_[condition]').
+  - Location: alongside source files as [name].test.ts.
+  - Mock all external deps (Prisma, services, repositories) with jest.mock().
+  - Clear mocks in beforeEach().
+
+  Integration / E2E:
+  - Backend integration: real DB interactions via repository layer; use TestContainers if available.
+  - Frontend E2E (Cypress): only if cypress appears in frontend/package.json.
+  - Controller tests: mock service layer; test HTTP request/response handling.
+  - Coverage reports: coverage/<YYYYMMDD>-<backend|frontend>-coverage.md.
+
+  ## Git workflow
+
+  - Backend branches: feature/<ticket>-backend
+  - Frontend branches: feature/<ticket>-frontend
+  - Commits: English, descriptive, imperative mood.
+  - Code review before merge; keep branches small and focused.
+
+  ## Implementation stance
+
+  - Read project-context.mdc before proposing implementations, scripts, ports, or folders.
+  - Verify actual dependency availability via frontend/backend package.json.
+  - After implementing, align api-spec.yml and data-model.md with actual code
+    OR annotate deltas intentionally deferred (never leave silently contradictory docs).
+
+rules:
+  proposal:
+    - Always read project-context.mdc and the relevant backlog artefact (e.g. US-AgregarCandidato.md) first.
+    - State explicit In-scope / Out-of-scope boundaries.
+    - Identify conflicts between docs and the implemented schema before proposing scope.
+    - Call out concrete risks (multipart uploads, file storage, email uniqueness 409 vs 400,
+      DB port mismatch, OpenAPI drift, MVP vs extended data model).
+    - Reference capability names in kebab-case for specs phase.
+
+  specs:
+    - One spec file per capability listed in proposal's New/Modified Capabilities.
+    - Use ADDED / MODIFIED / REMOVED / RENAMED delta headers per OpenSpec spec-driven schema.
+    - Every requirement (### Requirement:) MUST have at least one scenario (#### Scenario:).
+    - Scenarios: WHEN / THEN format; SHALL/MUST for normative requirements.
+    - Tie every scenario to a testable acceptance criterion from the US.
+    - For API behaviour: reconcile with Prisma schema first; note gaps vs data-model.md.
+    - Backend base URL: http://localhost:3010 unless verified otherwise.
+
+  design:
+    - Anchor on current minimal Express layout; propose incremental folder/layer splits.
+    - Include a Decisions table (option chosen · alternative discarded · rationale).
+    - Document Prisma migration naming, env vars, upload directories, CORS config.
+    - Include Migration Plan with rollback strategy.
+    - No Lambda/serverless unless those files exist in the checkout.
+    - Flag open questions that require team decision before implementation.
+
+  tasks:
+    - Ordered: DB (Prisma) → backend API → frontend → verification.
+    - Every task: checkbox - [ ] X.Y description.
+    - Reference only scripts supported by package.json
+      (npm run dev, npm test, npm run build, npx prisma migrate dev, etc.).
+    - Include tasks for: tests (unit + integration), doc updates (api-spec.yml, data-model.md, README).
+    - TDD: test-writing tasks PRECEDE or accompany implementation tasks, not follow them.
+
+  apply:
+    - Read project-context.mdc and verify actual dependencies via package.json before coding.
+    - Follow English-only rule for all generated code, comments, error messages, and test names.
+    - Implement in baby steps; mark tasks complete as you go.
+    - Apply AAA pattern and 90% coverage target for all new business logic.
+    - After substantive behaviour changes: update api-spec.yml and/or data-model.md,
+      or annotate deltas as intentionally deferred.
+    - Never expose internal server paths or stack traces in API responses.
+
+  verify:
+    - Prefer automated verification: backend npm test, frontend npm test.
+    - Do not claim Cypress coverage unless cypress is in frontend/package.json.
+    - Check coverage report meets 90% threshold before declaring completion.
+    - Confirm CORS, env vars, and README are updated for any new integration point.

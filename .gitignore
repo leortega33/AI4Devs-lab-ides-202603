@@ -27,3 +27,9 @@ yarn-error.log*
 
 # .env
 
+# CV uploads
+backend/src/uploads/
+
+# frontend env
+frontend/.env
+

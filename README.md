@@ -35,6 +35,14 @@ El backend es una aplicación Express escrita en TypeScript.
 
 To get started with this project, follow these steps:
 
+> **Environment variables required before starting:**
+>
+> - `frontend/.env` — create from the example below:
+>   ```
+>   REACT_APP_API_URL=http://localhost:3010
+>   ```
+> - `backend/.env` — verify `DATABASE_URL` matches the Docker Compose host port (default `5433`).
+
 1. Clone the repo
 2. install the dependencias for frontend and backend
 ```sh
